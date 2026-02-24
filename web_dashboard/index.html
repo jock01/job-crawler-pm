@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>招聘JD数据看板</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <header class="topbar">
+    <div>
+      <h1>招聘 JD 数据看板</h1>
+      <p id="filePath" class="muted">数据文件：加载中...</p>
+    </div>
+    <div class="top-actions">
+      <label class="field inline-grow">
+        <span>CSV 文件路径</span>
+        <input id="fileInput" type="text" value="data/jobs_zhilian_detail_only.csv" />
+      </label>
+      <button id="reloadBtn" class="primary">刷新数据</button>
+    </div>
+  </header>
+
+  <section class="cards" id="summaryCards"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">爬虫任务控制（页面端启动补抓）</div>
+      <div id="crawlerStatusBadge" class="status-badge idle">idle</div>
+    </div>
+    <div class="crawler-grid">
+      <label class="field">
+        <span>平台</span>
+        <select id="crawlerPlatform">
+          <option value="zhilian">zhilian</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>城市</span>
+        <input id="crawlerCity" type="text" value="成都" />
+      </label>
+      <label class="field">
+        <span>补抓输入CSV</span>
+        <input id="crawlerBackfillInput" type="text" value="data/jobs_zhilian.csv" />
+      </label>
+      <label class="field">
+        <span>输出CSV（明细表默认读取）</span>
+        <input id="crawlerOutput" type="text" value="data/jobs_zhilian_detail.csv" />
+      </label>
+      <label class="field">
+        <span>原始CSV输出</span>
+        <input id="crawlerRawOutput" type="text" value="data/jobs_zhilian_detail_raw.csv" />
+      </label>
+      <label class="field">
+        <span>本轮补抓条数</span>
+        <input id="crawlerLimit" type="number" min="1" max="50" value="5" />
+      </label>
+      <label class="field">
+        <span>详情延时(ms)</span>
+        <input id="crawlerDelay" type="number" min="0" step="100" value="4000" />
+      </label>
+      <label class="field">
+        <span>随机抖动(ms)</span>
+        <input id="crawlerJitter" type="number" min="0" step="100" value="4000" />
+      </label>
+      <label class="check"><input id="crawlerHeadful" type="checkbox" checked /> 可视化浏览器</label>
+      <label class="check"><input id="crawlerKeepOpen" type="checkbox" checked /> 任务结束保留浏览器</label>
+      <label class="check"><input id="crawlerOnlyEmpty" type="checkbox" checked /> 仅补空详情</label>
+    </div>
+    <div class="crawler-actions">
+      <button id="startCrawlerBtn" class="primary">开始补抓</button>
+      <button id="continueCrawlerBtn">继续（已完成登录/验证码）</button>
+      <button id="stopCrawlerBtn" class="danger">停止任务</button>
+      <button id="refreshCrawlerBtn" class="ghost">刷新状态</button>
+      <span id="crawlerMeta" class="muted"></span>
+    </div>
+    <div class="progress-wrap compact">
+      <div class="progress-meta">
+        <span id="crawlerProgressText">0 / 0</span>
+        <span id="crawlerProgressRate">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div id="crawlerProgressFill" class="progress-fill teal"></div>
+      </div>
+    </div>
+    <div class="log-panel">
+      <div class="log-head">
+        <span>任务日志（最近200行）</span>
+      </div>
+      <pre id="crawlerLogs"></pre>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">筛选条件</div>
+    <div class="filters">
+      <label class="field">
+        <span>搜索（职位/公司/正文）</span>
+        <input id="qInput" type="text" placeholder="例如：大模型 / SQL / 知识库 / 平台" />
+      </label>
+      <label class="field">
+        <span>城市</span>
+        <select id="citySelect">
+          <option value="">全部</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>详情状态</span>
+        <select id="detailSelect">
+          <option value="">全部</option>
+          <option value="yes">仅已补详情</option>
+          <option value="no">仅未补详情</option>
+        </select>
+      </label>
+      <label class="check"><input id="aiOnly" type="checkbox" /> 仅 AI 相关</label>
+      <label class="check"><input id="b2bOnly" type="checkbox" /> 仅 B端/平台</label>
+      <button id="applyBtn">应用筛选</button>
+      <button id="resetBtn" class="ghost">重置</button>
+    </div>
+  </section>
+
+  <section class="layout">
+    <div class="panel">
+      <div class="panel-title">统计概览</div>
+      <div class="charts-grid" id="chartGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">详情补抓进度</div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progressText">0 / 0</span>
+          <span id="progressRate">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+      <div class="panel-title small">高频能力关键词（已采样正文）</div>
+      <div id="keywordBars" class="bars"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">岗位明细（按模板字段）</div>
+      <div class="pager">
+        <button id="prevBtn" class="ghost">上一页</button>
+        <span id="pageInfo">第 1 页</span>
+        <button id="nextBtn" class="ghost">下一页</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="jobsTable"></table>
+    </div>
+  </section>
+
+  <aside id="drawer" class="drawer">
+    <div class="drawer-head">
+      <div>
+        <h3 id="drawerTitle">岗位详情</h3>
+        <p id="drawerMeta" class="muted"></p>
+      </div>
+      <button id="closeDrawer" class="ghost">关闭</button>
+    </div>
+    <div class="drawer-body">
+      <div class="detail-block">
+        <h4>岗位职责原文</h4>
+        <pre id="drawerResp"></pre>
+      </div>
+      <div class="detail-block">
+        <h4>任职要求原文</h4>
+        <pre id="drawerReq"></pre>
+      </div>
+      <div class="detail-block">
+        <h4>岗位链接</h4>
+        <a id="drawerLink" target="_blank" rel="noreferrer"></a>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

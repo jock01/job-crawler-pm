@@ -1,0 +1,56 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local data outputs (crawler results / debug files)
+data/
+!data/.gitkeep
+
+# Debug HTML / screenshots / temp exports
+*.log
+*.tmp
+*.bak
+
+# Local secrets / config
+.env
+.env.*
+*.local
+
+# Database files / dumps (if later added)
+*.sqlitedb
+*.sqlite
+*.db
+*.dump
+
+# Playwright / browser artifacts (if stored in project)
+playwright-report/
+test-results/
+
+# Session or cookie directories if placed inside repo in future
+.crawler_sessions/
+
